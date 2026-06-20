@@ -3,66 +3,133 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PwC Audit Intelligence Platform</title>
+    <title>Mikaeel — PwC Audit AI</title>
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
     <div class="app-container">
+
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="logo">
                 <div class="logo-icon">PwC</div>
                 <div class="logo-text">
                     <span class="logo-title">Audit Intelligence</span>
-                    <span class="logo-sub">Powered by Claude AI</span>
+                    <span class="logo-sub">Mikaeel Noormahomed</span>
                 </div>
             </div>
 
-            <nav class="sidebar-nav">
-                <div class="nav-section-title">AUDIT DOMAINS</div>
-                <button class="nav-btn active" onclick="setTopic('')">
-                    <span class="nav-icon">⚡</span> General Audit Query
+            <div class="sidebar-scroll">
+                <div class="nav-section-title">WORK AREAS</div>
+
+                <button class="nav-btn active" data-category="general" onclick="switchCategory('general', this)">
+                    <span class="nav-icon">⚡</span>
+                    <div class="nav-label">
+                        <span class="nav-name">All Areas / General</span>
+                        <span class="nav-desc">Any audit question</span>
+                    </div>
                 </button>
-                <button class="nav-btn" onclick="setTopic('Revenue Recognition (IFRS 15 / ASC 606)')">
-                    <span class="nav-icon">💰</span> Revenue Recognition
+
+                <div class="nav-section-title">CURRENT ENGAGEMENT — HOLLARD</div>
+
+                <button class="nav-btn" data-category="premiums" onclick="switchCategory('premiums', this)">
+                    <span class="nav-icon">📋</span>
+                    <div class="nav-label">
+                        <span class="nav-name">Premiums Testing</span>
+                        <span class="nav-desc">Altrisk · MIP · Off-platform</span>
+                    </div>
                 </button>
-                <button class="nav-btn" onclick="setTopic('Internal Controls & SOX Compliance')">
-                    <span class="nav-icon">🔒</span> Internal Controls
+
+                <button class="nav-btn" data-category="reinsurance" onclick="switchCategory('reinsurance', this)">
+                    <span class="nav-icon">🔄</span>
+                    <div class="nav-label">
+                        <span class="nav-name">Reinsurance Expenses</span>
+                        <span class="nav-desc">RI inwards/outwards · Quota share</span>
+                    </div>
                 </button>
-                <button class="nav-btn" onclick="setTopic('Financial Statement Audit')">
-                    <span class="nav-icon">📋</span> Financial Statements
+
+                <button class="nav-btn" data-category="cell_captive" onclick="switchCategory('cell_captive', this)">
+                    <span class="nav-icon">🏛️</span>
+                    <div class="nav-label">
+                        <span class="nav-name">Cell Captive Liabilities</span>
+                        <span class="nav-desc">Legacy · Ethiqal · Naked</span>
+                    </div>
                 </button>
-                <button class="nav-btn" onclick="setTopic('Risk Assessment (ISA 315)')">
-                    <span class="nav-icon">⚠️</span> Risk Assessment
+
+                <button class="nav-btn" data-category="walkthroughs" onclick="switchCategory('walkthroughs', this)">
+                    <span class="nav-icon">🔍</span>
+                    <div class="nav-label">
+                        <span class="nav-name">Walkthroughs & Controls</span>
+                        <span class="nav-desc">ITGC · EUC · Control activities</span>
+                    </div>
                 </button>
-                <button class="nav-btn" onclick="setTopic('Audit Sampling & Testing')">
-                    <span class="nav-icon">🎯</span> Audit Sampling
+
+                <button class="nav-btn" data-category="risk_sira" onclick="switchCategory('risk_sira', this)">
+                    <span class="nav-icon">⚠️</span>
+                    <div class="nav-label">
+                        <span class="nav-name">Risk Assessment & SIRA</span>
+                        <span class="nav-desc">FundCo · Holdings · Scoping</span>
+                    </div>
                 </button>
-                <button class="nav-btn" onclick="setTopic('Fraud Detection (ISA 240)')">
-                    <span class="nav-icon">🔍</span> Fraud Detection
+
+                <div class="nav-section-title">PRIOR ENGAGEMENT — CoE</div>
+
+                <button class="nav-btn" data-category="vat" onclick="switchCategory('vat', this)">
+                    <span class="nav-icon">🧾</span>
+                    <div class="nav-label">
+                        <span class="nav-name">VAT Compliance Testing</span>
+                        <span class="nav-desc">VAT201 · DataSnipper · Symrise</span>
+                    </div>
                 </button>
-                <button class="nav-btn" onclick="setTopic('Audit Reporting & Opinions')">
-                    <span class="nav-icon">📊</span> Audit Reports
+
+                <button class="nav-btn" data-category="ap" onclick="switchCategory('ap', this)">
+                    <span class="nav-icon">💳</span>
+                    <div class="nav-label">
+                        <span class="nav-name">Accounts Payable</span>
+                        <span class="nav-desc">SURL · Supplier statements · Symrise/BARC</span>
+                    </div>
                 </button>
-                <button class="nav-btn" onclick="setTopic('IT General Controls & ITGC')">
-                    <span class="nav-icon">💻</span> IT Audit
+
+                <button class="nav-btn" data-category="ppe" onclick="switchCategory('ppe', this)">
+                    <span class="nav-icon">🏭</span>
+                    <div class="nav-label">
+                        <span class="nav-name">PPE & Depreciation</span>
+                        <span class="nav-desc">WFP · R4U · BARC · Useful lives</span>
+                    </div>
                 </button>
-                <button class="nav-btn" onclick="setTopic('Going Concern (ISA 570)')">
-                    <span class="nav-icon">🏢</span> Going Concern
+
+                <div class="nav-section-title">PROFESSIONAL DEVELOPMENT</div>
+
+                <button class="nav-btn" data-category="lor_eat" onclick="switchCategory('lor_eat', this)">
+                    <span class="nav-icon">📝</span>
+                    <div class="nav-label">
+                        <span class="nav-name">SAICA EAT / LOR Writing</span>
+                        <span class="nav-desc">Learning outcomes · Acumens · PVAAs</span>
+                    </div>
                 </button>
-                <button class="nav-btn" onclick="setTopic('Group Audits (ISA 600)')">
-                    <span class="nav-icon">🌐</span> Group Audits
+
+                <button class="nav-btn" data-category="reporting" onclick="switchCategory('reporting', this)">
+                    <span class="nav-icon">📊</span>
+                    <div class="nav-label">
+                        <span class="nav-name">Audit Reporting & Opinions</span>
+                        <span class="nav-desc">ISA 700-720 · KAMs · Document Bot</span>
+                    </div>
                 </button>
-                <button class="nav-btn" onclick="setTopic('Accounting Estimates (ISA 540)')">
-                    <span class="nav-icon">📐</span> Accounting Estimates
+
+                <button class="nav-btn" data-category="study" onclick="switchCategory('study', this)">
+                    <span class="nav-icon">📚</span>
+                    <div class="nav-label">
+                        <span class="nav-name">Study / CA(SA) Prep</span>
+                        <span class="nav-desc">IFRS · ISA · Milpark exams</span>
+                    </div>
                 </button>
-            </nav>
+            </div>
 
             <div class="sidebar-footer">
                 <button class="reset-btn" onclick="resetChat()">
                     <span>🔄</span> New Session
                 </button>
-                <div class="version">PwC Audit AI v1.0</div>
+                <div class="version">AURA Knowledge Base · Claude Opus 4.8</div>
             </div>
         </aside>
 
@@ -70,57 +137,63 @@
         <main class="main-content">
             <header class="chat-header">
                 <div class="header-left">
-                    <h1 class="header-title">PwC Audit Intelligence Platform</h1>
-                    <p class="header-sub">Upload audit documents, financial statements, or working papers for expert analysis</p>
+                    <div class="breadcrumb">
+                        <span class="breadcrumb-root">PwC South Africa</span>
+                        <span class="breadcrumb-sep">›</span>
+                        <span class="breadcrumb-cat" id="headerCategory">All Areas / General</span>
+                    </div>
+                    <p class="header-sub" id="headerDesc">Ask any audit question or upload an image of your workpaper, exam question, or client document</p>
                 </div>
                 <div class="header-right">
                     <div class="status-badge">
                         <span class="status-dot"></span>
-                        <span>Claude Opus 4.8</span>
+                        <span>Online</span>
                     </div>
                 </div>
             </header>
 
             <!-- Chat Messages -->
             <div class="chat-area" id="chatArea">
-                <div class="welcome-card">
-                    <div class="welcome-icon">🏛️</div>
-                    <h2>Welcome to PwC Audit Intelligence</h2>
-                    <p>I'm your expert audit assistant trained in PwC methodology, international auditing standards (ISA/PCAOB), IFRS, and US GAAP. I can:</p>
-                    <div class="capability-grid">
-                        <div class="capability-item">
-                            <span class="cap-icon">📸</span>
-                            <span>Analyze images of audit workpapers, financial statements, and exam questions</span>
-                        </div>
-                        <div class="capability-item">
-                            <span class="cap-icon">🔍</span>
-                            <span>Identify audit issues and assess risk levels</span>
-                        </div>
-                        <div class="capability-item">
-                            <span class="cap-icon">📋</span>
-                            <span>Provide exact step-by-step remediation instructions</span>
-                        </div>
-                        <div class="capability-item">
-                            <span class="cap-icon">📚</span>
-                            <span>Teach PwC audit methodology and best practices</span>
-                        </div>
-                        <div class="capability-item">
-                            <span class="cap-icon">⚠️</span>
-                            <span>Ask clarifying questions before answering — never assumes</span>
-                        </div>
-                        <div class="capability-item">
-                            <span class="cap-icon">✅</span>
-                            <span>100% accurate with precise standard references</span>
+                <div class="welcome-card" id="welcomeCard">
+                    <div class="welcome-top">
+                        <div class="welcome-avatar">PwC</div>
+                        <div>
+                            <h2>Hi Mikaeel, I'm your audit assistant</h2>
+                            <p>I know your clients, your methodology, and everything from your AURA project history. Select a work area on the left, then type or send a photo.</p>
                         </div>
                     </div>
-                    <p class="welcome-tip"><strong>Tip:</strong> Upload an image of your audit problem using the paperclip icon below, or type your question directly.</p>
+                    <div class="quick-starts">
+                        <div class="qs-title">QUICK START</div>
+                        <button class="qs-btn" onclick="quickStart('premiums', 'I have a question about the Altrisk premium holiday transactions Sane flagged.')">
+                            📋 Altrisk premium holiday transactions
+                        </button>
+                        <button class="qs-btn" onclick="quickStart('cell_captive', 'Help me document the Naked cashbook reconciliation process.')">
+                            🏛️ Naked cashbook reconciliation
+                        </button>
+                        <button class="qs-btn" onclick="quickStart('risk_sira', 'Walk me through the 5-step SIRA process for a new FSLI.')">
+                            ⚠️ SIRA scoping 5-step process
+                        </button>
+                        <button class="qs-btn" onclick="quickStart('walkthroughs', 'What EUC classification should I use for a workbook that pulls from the ledger?')">
+                            🔍 EUC classification question
+                        </button>
+                        <button class="qs-btn" onclick="quickStart('ap', 'Help me calculate the SURL risk period for a new client.')">
+                            💳 SURL risk period calculation
+                        </button>
+                        <button class="qs-btn" onclick="quickStart('lor_eat', 'I need to write my June LOR enabling acumens.')">
+                            📝 June LOR enabling acumens
+                        </button>
+                    </div>
+                    <div class="welcome-tip">
+                        <span>📎</span>
+                        <span>You can attach photos of workpapers, screenshots, exam questions, or any audit document using the paperclip icon below.</span>
+                    </div>
                 </div>
             </div>
 
             <!-- Image Preview -->
             <div class="image-preview-area" id="imagePreview" style="display:none">
                 <div class="preview-header">
-                    <span>📎 Attached Document</span>
+                    <span>📎 Attached</span>
                     <button onclick="removeImage()" class="remove-img-btn">✕ Remove</button>
                 </div>
                 <img id="previewImg" src="" alt="Preview" class="preview-img">
@@ -128,10 +201,6 @@
 
             <!-- Input Area -->
             <div class="input-area">
-                <div class="topic-badge" id="topicBadge" style="display:none">
-                    <span id="topicText"></span>
-                    <button onclick="setTopic('')" class="remove-topic">✕</button>
-                </div>
                 <div class="input-row">
                     <label class="upload-btn" for="imageInput" title="Attach image">
                         <span>📎</span>
@@ -140,7 +209,7 @@
                     <textarea
                         id="messageInput"
                         class="message-input"
-                        placeholder="Describe your audit question or problem, or attach an image of your workpaper/exam question..."
+                        placeholder="Type your audit question, or attach an image of your workpaper or exam question..."
                         rows="1"
                         onkeydown="handleKeyDown(event)"
                         oninput="autoResize(this)"
@@ -150,7 +219,7 @@
                     </button>
                 </div>
                 <div class="input-footer">
-                    <span>Press <kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for new line · Attach images with 📎</span>
+                    <kbd>Enter</kbd> to send &nbsp;·&nbsp; <kbd>Shift+Enter</kbd> new line &nbsp;·&nbsp; <kbd>📎</kbd> attach image
                 </div>
             </div>
         </main>

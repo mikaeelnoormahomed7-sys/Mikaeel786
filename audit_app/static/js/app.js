@@ -1,22 +1,59 @@
-const sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
+const sessionId = 'mikaeel_' + Math.random().toString(36).substr(2, 9);
+let currentCategory = 'general';
 let currentImageData = null;
 let currentImageType = null;
-let currentTopic = '';
 let isStreaming = false;
 
-function setTopic(topic) {
-    currentTopic = topic;
-    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+const categoryMeta = {
+    general: { label: 'All Areas / General', desc: 'Ask any audit question or upload an image of your workpaper, exam question, or client document' },
+    vat: { label: 'VAT Compliance Testing', desc: 'VAT201 extraction, DataSnipper, SARS assessments, TB reconciliation (Symrise)' },
+    ap: { label: 'Accounts Payable', desc: 'SURL, supplier statements, FX translation, targeted and non-stat sampling (Symrise & BARC)' },
+    ppe: { label: 'PPE & Depreciation', desc: 'Additions testing, useful lives, depreciation schedules, IFRS 16 separation (WFP, R4U, BARC)' },
+    premiums: { label: 'Premiums Testing', desc: 'Altrisk, MIP, Off-platform premiums, vouching vs tracing, IFRS 17 (HLAC FY2026)' },
+    reinsurance: { label: 'Reinsurance Expenses', desc: 'RI premiums inwards/outwards, quota share, MIP 80% methodology (HLAC)' },
+    cell_captive: { label: 'Cell Captive Liabilities', desc: 'Legacy, Ethiqal, Naked cells, OSC/IBNR/UPR walkthrough EGA (Hollard HSI)' },
+    risk_sira: { label: 'Risk Assessment & SIRA', desc: 'SIRA 5-step scoping, risk assessment analytics, Aura scoping workflow (Hollard FundCo & Holdings)' },
+    walkthroughs: { label: 'Walkthroughs & Controls', desc: 'Walkthrough documentation, ITGC, EUC classification, control activities (Hollard)' },
+    lor_eat: { label: 'SAICA EAT / LOR Writing', desc: 'Learning outcomes, enabling acumens, PVAAs, CA(SA) competency records' },
+    reporting: { label: 'Audit Reporting & Opinions', desc: 'Audit opinions, KAMs, going concern, Document Bot, ISA 700-720' },
+    study: { label: 'Study / CA(SA) Prep', desc: 'IFRS, ISA, IAS technical standards, Milpark exam preparation' }
+};
 
-    if (topic) {
-        const badge = document.getElementById('topicBadge');
-        badge.style.display = 'flex';
-        document.getElementById('topicText').textContent = '📌 Topic: ' + topic;
-        document.querySelector(`[onclick="setTopic('${topic}')"]`)?.classList.add('active');
-    } else {
-        document.getElementById('topicBadge').style.display = 'none';
-        document.querySelector('[onclick="setTopic(\'\')"]')?.classList.add('active');
+function switchCategory(category, btn) {
+    if (currentCategory === category && !btn) return;
+
+    currentCategory = category;
+
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+
+    const meta = categoryMeta[category] || categoryMeta.general;
+    document.getElementById('headerCategory').textContent = meta.label;
+    document.getElementById('headerDesc').textContent = meta.desc;
+
+    // Show category switch banner in chat if there are messages
+    const chatArea = document.getElementById('chatArea');
+    const hasMessages = chatArea.querySelector('.message');
+    if (hasMessages) {
+        const banner = document.createElement('div');
+        banner.className = 'category-banner';
+        banner.innerHTML = `<span>📁</span> <span>Switched to: <strong>${meta.label}</strong></span>`;
+        chatArea.appendChild(banner);
+        chatArea.scrollTop = chatArea.scrollHeight;
     }
+}
+
+function quickStart(category, message) {
+    const btn = document.querySelector(`[data-category="${category}"]`);
+    switchCategory(category, btn);
+
+    setTimeout(() => {
+        document.getElementById('messageInput').value = message;
+        document.getElementById('messageInput').style.height = 'auto';
+        document.getElementById('messageInput').style.height =
+            Math.min(document.getElementById('messageInput').scrollHeight, 120) + 'px';
+        sendMessage();
+    }, 100);
 }
 
 function handleImageUpload(event) {
@@ -25,23 +62,20 @@ function handleImageUpload(event) {
 
     const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     if (!validTypes.includes(file.type)) {
-        alert('Please upload a valid image file (JPEG, PNG, GIF, or WebP)');
+        alert('Please upload a valid image (JPEG, PNG, GIF, or WebP).');
         return;
     }
 
     if (file.size > 20 * 1024 * 1024) {
-        alert('Image file is too large. Please upload an image under 20MB.');
+        alert('Image too large. Please upload under 20MB.');
         return;
     }
 
     const reader = new FileReader();
     reader.onload = (e) => {
-        const dataUrl = e.target.result;
-        const base64 = dataUrl.split(',')[1];
-        currentImageData = base64;
+        currentImageData = e.target.result.split(',')[1];
         currentImageType = file.type;
-
-        document.getElementById('previewImg').src = dataUrl;
+        document.getElementById('previewImg').src = e.target.result;
         document.getElementById('imagePreview').style.display = 'block';
     };
     reader.readAsDataURL(file);
@@ -62,56 +96,58 @@ function handleKeyDown(event) {
     }
 }
 
-function autoResize(textarea) {
-    textarea.style.height = 'auto';
-    textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
 }
 
-function getCurrentTime() {
+function time() {
     return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-function addMessage(role, content, imageDataUrl) {
+function escHtml(t) {
+    const d = document.createElement('div');
+    d.appendChild(document.createTextNode(t));
+    return d.innerHTML;
+}
+
+function removeWelcome() {
+    const wc = document.getElementById('welcomeCard');
+    if (wc) wc.remove();
+}
+
+function appendUserMessage(text, imgSrc) {
+    removeWelcome();
     const chatArea = document.getElementById('chatArea');
+    const el = document.createElement('div');
+    el.className = 'message user';
 
-    // Remove welcome card on first message
-    const welcomeCard = chatArea.querySelector('.welcome-card');
-    if (welcomeCard) welcomeCard.remove();
-
-    const messageEl = document.createElement('div');
-    messageEl.className = `message ${role}`;
-
-    const avatar = role === 'user' ? '👤' : '🏛️';
-
-    let imageHtml = '';
-    if (imageDataUrl) {
-        imageHtml = `<img src="${imageDataUrl}" alt="Uploaded document">`;
+    let imgHtml = '';
+    if (imgSrc) {
+        imgHtml = `<img src="${imgSrc}" alt="Uploaded document" class="doc-img">`;
     }
 
-    messageEl.innerHTML = `
-        <div class="message-avatar">${avatar}</div>
+    el.innerHTML = `
+        <div class="message-avatar">👤</div>
         <div class="message-content">
-            <div class="message-bubble" id="${role === 'assistant' ? 'latest-assistant' : ''}">
-                ${imageHtml}
-                ${role === 'user' ? escapeHtml(content) : ''}
+            <div class="message-bubble">
+                ${imgHtml}
+                ${text ? `<p>${escHtml(text)}</p>` : ''}
             </div>
-            <div class="message-time">${getCurrentTime()}</div>
+            <div class="message-time">${time()}</div>
         </div>
     `;
-
-    chatArea.appendChild(messageEl);
+    chatArea.appendChild(el);
     chatArea.scrollTop = chatArea.scrollHeight;
-
-    return messageEl.querySelector('.message-bubble');
 }
 
 function addTypingIndicator() {
     const chatArea = document.getElementById('chatArea');
-    const indicator = document.createElement('div');
-    indicator.className = 'message assistant';
-    indicator.id = 'typingIndicator';
-    indicator.innerHTML = `
-        <div class="message-avatar">🏛️</div>
+    const el = document.createElement('div');
+    el.className = 'message assistant';
+    el.id = 'typingIndicator';
+    el.innerHTML = `
+        <div class="message-avatar">PwC</div>
         <div class="message-content">
             <div class="message-bubble">
                 <div class="typing-indicator">
@@ -122,70 +158,89 @@ function addTypingIndicator() {
             </div>
         </div>
     `;
-    chatArea.appendChild(indicator);
+    chatArea.appendChild(el);
     chatArea.scrollTop = chatArea.scrollHeight;
-    return indicator;
+    return el;
 }
 
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.appendChild(document.createTextNode(text));
-    return div.innerHTML;
+function createAssistantBubble() {
+    const chatArea = document.getElementById('chatArea');
+    const el = document.createElement('div');
+    el.className = 'message assistant';
+    el.innerHTML = `
+        <div class="message-avatar">PwC</div>
+        <div class="message-content">
+            <div class="message-bubble" id="streamBubble"></div>
+            <div class="message-time" id="streamTime"></div>
+        </div>
+    `;
+    chatArea.appendChild(el);
+    return document.getElementById('streamBubble');
 }
 
 function renderMarkdown(text) {
+    // Fenced code blocks
+    text = text.replace(/```[\w]*\n?([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+
     // Headers
+    text = text.replace(/^#### (.+)$/gm, '<h4>$1</h4>');
     text = text.replace(/^### (.+)$/gm, '<h3>$1</h3>');
     text = text.replace(/^## (.+)$/gm, '<h2>$1</h2>');
     text = text.replace(/^# (.+)$/gm, '<h1>$1</h1>');
 
-    // Bold/italic
+    // Bold, italic, inline code
     text = text.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
     text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-    text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
-
-    // Code blocks
-    text = text.replace(/```[\w]*\n?([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+    text = text.replace(/__(.+?)__/g, '<strong>$1</strong>');
+    text = text.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
     text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+    // Horizontal rule
+    text = text.replace(/^---+$/gm, '<hr>');
 
     // Blockquotes
     text = text.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
 
-    // Horizontal rule
-    text = text.replace(/^---$/gm, '<hr style="border-color: var(--pwc-border); margin: 12px 0;">');
-
     // Tables
-    text = text.replace(/\|(.+)\|\n\|[-| :]+\|\n((?:\|.+\|\n?)+)/g, (match, header, rows) => {
-        const headers = header.split('|').filter(h => h.trim()).map(h => `<th>${h.trim()}</th>`).join('');
-        const rowsHtml = rows.trim().split('\n').map(row => {
+    text = text.replace(/(\|.+\|\n)((?:\|[-: ]+\|)+\n)((?:\|.+\|\n?)+)/g, (match, header, sep, body) => {
+        const heads = header.split('|').filter(c => c.trim()).map(c => `<th>${c.trim()}</th>`).join('');
+        const rows = body.trim().split('\n').map(row => {
             const cells = row.split('|').filter(c => c.trim()).map(c => `<td>${c.trim()}</td>`).join('');
             return `<tr>${cells}</tr>`;
         }).join('');
-        return `<table><thead><tr>${headers}</tr></thead><tbody>${rowsHtml}</tbody></table>`;
+        return `<table><thead><tr>${heads}</tr></thead><tbody>${rows}</tbody></table>`;
     });
 
-    // Lists
-    text = text.replace(/^(\d+)\. (.+)$/gm, (m, n, content) => `<li>${content}</li>`);
-    text = text.replace(/^[*\-] (.+)$/gm, '<li>$1</li>');
-    text = text.replace(/(<li>.*<\/li>\n?)+/g, match => {
-        if (/^\d/.test(match)) return `<ol>${match}</ol>`;
-        return `<ul>${match}</ul>`;
+    // Lists (handle before paragraphs)
+    // Ordered
+    text = text.replace(/(?:^|\n)(\d+\. .+(?:\n(?!\n).+)*)+/g, match => {
+        const items = match.trim().split('\n').filter(l => /^\d+\. /.test(l.trim()));
+        const lis = items.map(i => `<li>${i.replace(/^\d+\. /, '')}</li>`).join('');
+        return `<ol>${lis}</ol>`;
     });
 
-    // Color-code risk levels
-    text = text.replace(/\b(HIGH RISK|HIGH)\b/g, '<span class="risk-high">$1</span>');
-    text = text.replace(/\b(MEDIUM RISK|MEDIUM)\b/g, '<span class="risk-medium">$1</span>');
-    text = text.replace(/\b(LOW RISK|LOW)\b/g, '<span class="risk-low">$1</span>');
+    // Unordered
+    text = text.replace(/(?:^|\n)([-*] .+(?:\n(?!\n).+)*)+/g, match => {
+        const items = match.trim().split('\n').filter(l => /^[-*] /.test(l.trim()));
+        const lis = items.map(i => `<li>${i.replace(/^[-*] /, '')}</li>`).join('');
+        return `<ul>${lis}</ul>`;
+    });
+
+    // Risk level highlights
+    text = text.replace(/\b(HIGH RISK|HIGH)\b/g, '<span class="badge-high">$1</span>');
+    text = text.replace(/\b(MEDIUM RISK|MEDIUM)\b/g, '<span class="badge-medium">$1</span>');
+    text = text.replace(/\b(LOW RISK|LOW)\b/g, '<span class="badge-low">$1</span>');
+
+    // Confidence ratings
+    text = text.replace(/(\d{1,3}%\s*confidence)/gi, '<span class="confidence">$1</span>');
 
     // Paragraphs
-    text = text.split('\n\n').map(para => {
-        para = para.trim();
-        if (!para) return '';
-        if (para.startsWith('<h') || para.startsWith('<ul') || para.startsWith('<ol') ||
-            para.startsWith('<pre') || para.startsWith('<table') || para.startsWith('<blockquote') || para.startsWith('<hr')) {
-            return para;
-        }
-        return `<p>${para.replace(/\n/g, '<br>')}</p>`;
+    const blocks = text.split(/\n{2,}/);
+    text = blocks.map(block => {
+        block = block.trim();
+        if (!block) return '';
+        if (/^<(h[1-4]|ul|ol|pre|table|blockquote|hr)/.test(block)) return block;
+        return `<p>${block.replace(/\n/g, '<br>')}</p>`;
     }).join('\n');
 
     return text;
@@ -194,59 +249,46 @@ function renderMarkdown(text) {
 async function sendMessage() {
     if (isStreaming) return;
 
-    const input = document.getElementById('messageInput');
-    const message = input.value.trim();
-    const imageData = currentImageData;
-    const imageType = currentImageType;
-    const imagePreviewSrc = imageData ? document.getElementById('previewImg').src : null;
+    const inputEl = document.getElementById('messageInput');
+    const message = inputEl.value.trim();
+    const imgData = currentImageData;
+    const imgType = currentImageType;
+    const imgSrc = imgData ? document.getElementById('previewImg').src : null;
 
-    if (!message && !imageData) return;
+    if (!message && !imgData) return;
 
-    // Build final message with topic prefix
-    let finalMessage = message;
-    if (currentTopic && message) {
-        finalMessage = `[Audit Area: ${currentTopic}]\n\n${message}`;
-    } else if (currentTopic && !message) {
-        finalMessage = `Please help me with: ${currentTopic}`;
-    }
-
-    // Clear inputs
-    input.value = '';
-    input.style.height = 'auto';
+    // Clear input
+    inputEl.value = '';
+    inputEl.style.height = 'auto';
     removeImage();
 
-    // Disable send button
     isStreaming = true;
     document.getElementById('sendBtn').disabled = true;
 
-    // Show user message
-    addMessage('user', message || '(Image attached for analysis)', imagePreviewSrc);
+    appendUserMessage(message, imgSrc);
 
-    // Show typing indicator
-    const typingIndicator = addTypingIndicator();
+    const typing = addTypingIndicator();
 
     try {
-        const response = await fetch('/api/chat', {
+        const res = await fetch('/api/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 session_id: sessionId,
-                message: finalMessage,
-                image_data: imageData,
-                image_type: imageType,
+                category: currentCategory,
+                message: message,
+                image_data: imgData,
+                image_type: imgType,
             })
         });
 
-        if (!response.ok) {
-            throw new Error(`Server error: ${response.status}`);
-        }
+        if (!res.ok) throw new Error(`Server error ${res.status}`);
 
-        // Remove typing indicator and create assistant bubble
-        typingIndicator.remove();
-        const assistantBubble = addMessage('assistant', '');
+        typing.remove();
+        const bubble = createAssistantBubble();
         let fullText = '';
 
-        const reader = response.body.getReader();
+        const reader = res.body.getReader();
         const decoder = new TextDecoder();
 
         while (true) {
@@ -254,45 +296,38 @@ async function sendMessage() {
             if (done) break;
 
             const chunk = decoder.decode(value, { stream: true });
-            const lines = chunk.split('\n');
+            for (const line of chunk.split('\n')) {
+                if (!line.startsWith('data: ')) continue;
+                const dataStr = line.slice(6).trim();
+                if (!dataStr) continue;
 
-            for (const line of lines) {
-                if (line.startsWith('data: ')) {
-                    const dataStr = line.slice(6);
-                    if (!dataStr.trim()) continue;
-
-                    try {
-                        const data = JSON.parse(dataStr);
-
-                        if (data.error) {
-                            assistantBubble.innerHTML = `<p style="color: var(--danger);">⚠️ Error: ${escapeHtml(data.error)}</p>`;
-                            break;
-                        }
-
-                        if (data.text) {
-                            fullText += data.text;
-                            assistantBubble.innerHTML = renderMarkdown(fullText);
-                            document.getElementById('chatArea').scrollTop = document.getElementById('chatArea').scrollHeight;
-                        }
-
-                        if (data.done) {
-                            assistantBubble.innerHTML = renderMarkdown(fullText);
-                        }
-                    } catch (e) {
-                        // Skip malformed JSON chunks
+                try {
+                    const data = JSON.parse(dataStr);
+                    if (data.error) {
+                        bubble.innerHTML = `<p style="color:var(--danger)">Error: ${escHtml(data.error)}</p>`;
+                        break;
                     }
-                }
+                    if (data.text) {
+                        fullText += data.text;
+                        bubble.innerHTML = renderMarkdown(fullText);
+                        document.getElementById('chatArea').scrollTop = document.getElementById('chatArea').scrollHeight;
+                    }
+                    if (data.done) {
+                        const timeEl = document.getElementById('streamTime');
+                        if (timeEl) timeEl.textContent = time();
+                    }
+                } catch (e) { /* skip malformed */ }
             }
         }
 
-    } catch (error) {
-        typingIndicator.remove();
-        const errorBubble = addMessage('assistant', '');
-        errorBubble.innerHTML = `<p style="color: var(--danger);">⚠️ Connection error: ${escapeHtml(error.message)}. Please check that your ANTHROPIC_API_KEY is set and try again.</p>`;
+    } catch (err) {
+        typing.remove();
+        const bubble = createAssistantBubble();
+        bubble.innerHTML = `<p style="color:var(--danger)">Connection error: ${escHtml(err.message)}. Check that ANTHROPIC_API_KEY is set and the server is running.</p>`;
     } finally {
         isStreaming = false;
         document.getElementById('sendBtn').disabled = false;
-        document.getElementById('messageInput').focus();
+        inputEl.focus();
     }
 }
 
@@ -301,22 +336,20 @@ async function resetChat() {
         await fetch('/api/reset', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ session_id: sessionId })
+            body: JSON.stringify({ session_id: sessionId, category: currentCategory })
         });
     } catch (e) {}
 
+    removeImage();
+
     const chatArea = document.getElementById('chatArea');
     chatArea.innerHTML = `
-        <div class="welcome-card">
-            <div class="welcome-icon">🏛️</div>
-            <h2>Session Reset</h2>
-            <p>Your conversation has been cleared. Start a new audit query below.</p>
-            <p class="welcome-tip"><strong>Tip:</strong> Use the sidebar to select a specific audit domain, or type your question directly.</p>
+        <div class="category-banner" id="welcomeCard" style="justify-content:center;border-radius:10px;padding:16px;">
+            <span>🔄</span>
+            <span>Session cleared. Ready for a new conversation.</span>
         </div>
     `;
-    removeImage();
-    setTopic('');
 }
 
-// Initialize
+// Init
 document.getElementById('messageInput').focus();
