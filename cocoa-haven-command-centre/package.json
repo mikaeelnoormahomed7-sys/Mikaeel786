@@ -1,5 +1,5 @@
 {
-  "name": "tes-bakery-command-centre",
+  "name": "mikaeel-web-app",
   "version": "0.1.0",
   "private": true,
   "engines": {
@@ -19,6 +19,7 @@
     "drizzle-orm": "0.45.2",
     "lucide-react": "^0.468.0",
     "next": "16.2.6",
+    "pdf-lib": "^1.17.1",
     "react": "19.2.6",
     "react-dom": "19.2.6"
   },
@@ -41,5 +42,5 @@
     "wrangler": "4.92.0"
   },
   "type": "module",
-  "displayName": "The Test Bakery Elite Command Centre"
+  "displayName": "The Cocoa Haven Command Centre"
 }

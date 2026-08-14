@@ -1,0 +1,5 @@
+import { authorizeAdminRequest } from "@/lib/auth";
+import { processIncomingMessage } from "@/lib/bot";
+import { resetBotSession } from "@/lib/data";
+export const dynamic = "force-dynamic";
+export async function POST(request: Request) { const auth = authorizeAdminRequest(request); if (!auth.ok) return auth.response; try { const body = await request.json() as { phone?: string; text?: string; interactiveId?: string; reset?: boolean }; const phone = body.phone?.replace(/\D/g, "") || "27820000001"; if (body.reset) { await resetBotSession(phone); return Response.json({ replies: [] }); } const replies = await processIncomingMessage({ phone, profileName: "Aaliyah", messageId: `sim-${crypto.randomUUID()}`, text: body.text ?? null, interactiveId: body.interactiveId ?? null, sendLive: false }); return Response.json({ replies: replies.map((reply) => ({ kind: reply.kind, text: reply.text, options: reply.options })) }); } catch (error) { console.error("Cocoa Haven simulator failed", error); return Response.json({ error: "The order assistant could not reply just now. Please try again." }, { status: 500 }); } }
