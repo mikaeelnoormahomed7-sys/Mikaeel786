@@ -1,10 +1,14 @@
-export type SeedProduct = { id: string; category: string; name: string; description: string; priceCents: number | null; badge?: string | null; available: boolean; sortOrder: number };
+export type SeedProduct = { id: string; category: string; name: string; description: string; priceCents: number | null; costCents: number | null; badge?: string | null; available: boolean; sortOrder: number };
 export const COLLECTION_LOCATION = "Forest Grove Estate, Linbro Park, Sandton, 2090";
 export const COLLECTION_LOCATIONS = [COLLECTION_LOCATION] as const;
 export const CATEGORY_ORDER = ["Cinnamon Buns", "Mini Cakes & Bakes", "Dessert Cups & Cheesecakes", "Cookies & Pastries", "Celebration Cakes", "Extras"];
 
+// A rough 40%-of-price placeholder cost, same spirit as the temporary catalogue
+// prices this project's own hand-off notes flag for review — visible in the
+// command centre as an editable per-product cost, and every margin figure
+// built from it is labelled an estimate (see lib/accounting.ts).
 function item(id: string, category: string, name: string, description: string, priceCents: number | null, sortOrder: number, badge?: string): SeedProduct {
-  return { id, category, name, description, priceCents, badge: badge ?? null, available: true, sortOrder };
+  return { id, category, name, description, priceCents, costCents: priceCents === null ? null : Math.round(priceCents * 0.4), badge: badge ?? null, available: true, sortOrder };
 }
 
 export const SEED_PRODUCTS: SeedProduct[] = [

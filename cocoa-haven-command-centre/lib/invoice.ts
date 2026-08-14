@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import type { BankDetails } from "./accounting";
 
 export const COCOA_HAVEN_PHONE = "074 786 0077";
 export const COCOA_HAVEN_EMAIL = "zahragani99@gmail.com";
@@ -13,6 +14,7 @@ type InvoiceItem = {
 
 export type InvoiceOrder = {
   orderNumber: string;
+  invoiceNumber?: string | null;
   customerName: string;
   customerPhone: string;
   collectionDate: string;
@@ -22,6 +24,8 @@ export type InvoiceOrder = {
   createdAt: Date | string;
   items: InvoiceItem[];
 };
+
+function documentNumber(order: InvoiceOrder) { return order.invoiceNumber ?? order.orderNumber; }
 
 type Fonts = { regular: PDFFont; bold: PDFFont; serif: PDFFont; serifBold: PDFFont; italic: PDFFont };
 
@@ -34,7 +38,7 @@ const SAND = rgb(0.83, 0.74, 0.59);
 const GOLD = rgb(0.68, 0.52, 0.25);
 const WHITE = rgb(1, 1, 1);
 
-export async function generateInvoicePdf(order: InvoiceOrder): Promise<Uint8Array> {
+export async function generateInvoicePdf(order: InvoiceOrder, bank: BankDetails): Promise<Uint8Array> {
   const document = await PDFDocument.create();
   const [regular, bold, serif, serifBold, italic] = await Promise.all([
     document.embedFont(StandardFonts.Helvetica),
@@ -45,31 +49,32 @@ export async function generateInvoicePdf(order: InvoiceOrder): Promise<Uint8Arra
   ]);
   const fonts: Fonts = { regular, bold, serif, serifBold, italic };
   const chunks = paginate(order.items);
+  const number = documentNumber(order);
 
-  document.setTitle(`Invoice ${order.orderNumber}`);
+  document.setTitle(`Invoice ${number}`);
   document.setAuthor("The Cocoa Haven by Zahra Gani");
   document.setSubject(`Collection order ${order.orderNumber}`);
   document.setCreator("The Cocoa Haven Command Centre");
 
   chunks.forEach((items, index) => {
     const page = document.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
-    drawInvoicePage(page, fonts, order, items, index, chunks.length);
+    drawInvoicePage(page, fonts, order, items, index, chunks.length, bank);
   });
 
   return document.save();
 }
 
-export function invoiceFilename(orderNumber: string) {
-  return `Invoice-${orderNumber.replace(/[^A-Za-z0-9-]/g, "")}.pdf`;
+export function invoiceFilename(order: InvoiceOrder) {
+  return `Invoice-${documentNumber(order).replace(/[^A-Za-z0-9-]/g, "")}.pdf`;
 }
 
-function drawInvoicePage(page: PDFPage, fonts: Fonts, order: InvoiceOrder, items: InvoiceItem[], pageIndex: number, pageCount: number) {
+function drawInvoicePage(page: PDFPage, fonts: Fonts, order: InvoiceOrder, items: InvoiceItem[], pageIndex: number, pageCount: number, bank: BankDetails) {
   const isFirst = pageIndex === 0;
   const isLast = pageIndex === pageCount - 1;
   drawFrame(page, fonts, order, pageIndex, pageCount);
   drawRecipient(page, fonts, order, isFirst);
   const tableBottom = drawTable(page, fonts, items, pageCount === 1);
-  if (isLast) drawPaymentAndCollection(page, fonts, order, Math.min(tableBottom - 13, 226));
+  if (isLast) drawPaymentAndCollection(page, fonts, order, Math.min(tableBottom - 13, 226), bank);
 }
 
 function drawFrame(page: PDFPage, fonts: Fonts, order: InvoiceOrder, pageIndex: number, pageCount: number) {
@@ -96,7 +101,7 @@ function drawRecipient(page: PDFPage, fonts: Fonts, order: InvoiceOrder, isFirst
   page.drawText(safe(isFirst ? order.customerName.toUpperCase() : order.orderNumber), { x: 60, y: top - 25, size: 9, font: fonts.bold, color: INK });
   if (isFirst) page.drawText(formatPhone(order.customerPhone), { x: 60, y: top - 43, size: 9, font: fonts.bold, color: INK });
   page.drawText(formatDate(order.createdAt).toUpperCase(), { x: 60, y: top - 61, size: 9, font: fonts.bold, color: INK });
-  page.drawText(`ORDER ${safe(order.orderNumber)}`, { x: 60, y: top - 79, size: 8, font: fonts.regular, color: MUTED });
+  page.drawText(`INVOICE ${safe(documentNumber(order))} · ORDER ${safe(order.orderNumber)}`, { x: 60, y: top - 79, size: 7.5, font: fonts.regular, color: MUTED });
   page.drawText("COLLECTION ONLY", { x: 335, y: top - 14, size: 7, font: fonts.bold, color: GOLD });
   drawWrapped(page, COCOA_HAVEN_COLLECTION, 335, top - 32, 205, 8, 11, fonts.regular, INK, 3);
   page.drawText(`${formatCollectionDate(order.collectionDate)} AT ${safe(order.collectionTime)}`, { x: 335, y: top - 69, size: 7.5, font: fonts.bold, color: INK });
@@ -127,7 +132,7 @@ function drawTable(page: PDFPage, fonts: Fonts, items: InvoiceItem[], compact: b
   return y;
 }
 
-function drawPaymentAndCollection(page: PDFPage, fonts: Fonts, order: InvoiceOrder, requestedTop: number) {
+function drawPaymentAndCollection(page: PDFPage, fonts: Fonts, order: InvoiceOrder, requestedTop: number, bank: BankDetails) {
   const top = Math.max(216, requestedTop);
   page.drawLine({ start: { x: 60, y: top }, end: { x: 535, y: top }, thickness: 0.65, color: HAIRLINE });
   page.drawText("TOTAL DUE", { x: 60, y: top - 28, size: 10, font: fonts.bold, color: INK });
@@ -136,9 +141,9 @@ function drawPaymentAndCollection(page: PDFPage, fonts: Fonts, order: InvoiceOrd
 
   page.drawText("Thank you", { x: 62, y: top - 67, size: 22, font: fonts.italic, color: INK });
   page.drawText("PAYMENT INFORMATION:", { x: 62, y: top - 91, size: 8, font: fonts.regular, color: INK });
-  paymentRow(page, fonts, "Bank:", "ABSA Bank", top - 107);
-  paymentRow(page, fonts, "Account Name:", "COCOA HAVEN", top - 120);
-  paymentRow(page, fonts, "Account Number:", "4123473720", top - 133);
+  paymentRow(page, fonts, "Bank:", bank.bankName, top - 107);
+  paymentRow(page, fonts, "Account Name:", bank.accountName, top - 120);
+  paymentRow(page, fonts, "Account Number:", bank.accountNumber, top - 133);
   paymentRow(page, fonts, "Reference:", `${safe(order.customerName)} / ${safe(order.orderNumber)}`, top - 146);
 
   page.drawText("PLEASE NOTE", { x: 325, y: top - 91, size: 8, font: fonts.bold, color: INK });
@@ -191,3 +196,51 @@ function formatDate(value: Date | string) { const date = value instanceof Date ?
 function formatCollectionDate(value: string) { return new Intl.DateTimeFormat("en-ZA", { day: "2-digit", month: "short", year: "numeric", timeZone: "Africa/Johannesburg" }).format(new Date(`${value}T12:00:00+02:00`)).toUpperCase(); }
 function formatPhone(value: string) { const digits = value.replace(/\D/g, ""); if (digits.startsWith("27") && digits.length === 11) return `0${digits.slice(2, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`; return digits.startsWith("+") ? digits : `+${digits}`; }
 function safe(value: string) { return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2010-\u2015]/g, "-").replace(/[\u2018\u2019]/g, "'").replace(/[^\x20-\x7E]/g, "?"); }
+
+export type CreditNoteInput = { creditNoteNumber: string; orderNumber: string; invoiceNumber?: string | null; customerName: string; customerPhone: string; amountCents: number; reason: string; createdAt: Date | string };
+
+export async function generateCreditNotePdf(note: CreditNoteInput): Promise<Uint8Array> {
+  const document = await PDFDocument.create();
+  const [regular, bold, serif, serifBold, italic] = await Promise.all([
+    document.embedFont(StandardFonts.Helvetica), document.embedFont(StandardFonts.HelveticaBold),
+    document.embedFont(StandardFonts.TimesRoman), document.embedFont(StandardFonts.TimesRomanBold), document.embedFont(StandardFonts.HelveticaOblique),
+  ]);
+  const fonts: Fonts = { regular, bold, serif, serifBold, italic };
+  document.setTitle(`Credit note ${note.creditNoteNumber}`);
+  document.setAuthor("The Cocoa Haven by Zahra Gani");
+  document.setCreator("The Cocoa Haven Command Centre");
+
+  const page = document.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+  page.drawRectangle({ x: 0, y: 710, width: PAGE_WIDTH, height: 132, color: SAND });
+  page.drawText("C R E D I T   N O T E", { x: 58, y: 764, size: 23, font: fonts.regular, color: INK });
+  page.drawRectangle({ x: 327, y: 695, width: 222, height: 126, color: WHITE });
+  page.drawText("Cocoa Haven", { x: 354, y: 741, size: 27, font: fonts.serif, color: GOLD });
+  page.drawText("BY ZAHRA GANI", { x: 411, y: 721, size: 7, font: fonts.bold, color: GOLD });
+
+  const top = 640;
+  page.drawText("ISSUED TO:", { x: 60, y: top, size: 9, font: fonts.bold, color: INK });
+  page.drawText(safe(note.customerName.toUpperCase()), { x: 60, y: top - 25, size: 9, font: fonts.bold, color: INK });
+  page.drawText(formatPhone(note.customerPhone), { x: 60, y: top - 43, size: 9, font: fonts.bold, color: INK });
+  page.drawText(formatDate(note.createdAt).toUpperCase(), { x: 60, y: top - 61, size: 9, font: fonts.bold, color: INK });
+  page.drawText(`CREDIT NOTE ${safe(note.creditNoteNumber)}`, { x: 335, y: top - 14, size: 8, font: fonts.bold, color: GOLD });
+  page.drawText(`AGAINST ORDER ${safe(note.orderNumber)}`, { x: 335, y: top - 30, size: 8, font: fonts.regular, color: INK });
+  if (note.invoiceNumber) page.drawText(`AGAINST INVOICE ${safe(note.invoiceNumber)}`, { x: 335, y: top - 44, size: 8, font: fonts.regular, color: INK });
+
+  page.drawLine({ start: { x: 60, y: top - 90 }, end: { x: 535, y: top - 90 }, thickness: 0.65, color: HAIRLINE });
+  page.drawText("REASON", { x: 60, y: top - 108, size: 8, font: fonts.bold, color: INK });
+  drawWrapped(page, note.reason || "Order cancelled after acceptance", 60, top - 124, 475, 9, 13, fonts.regular, INK, 4);
+
+  page.drawLine({ start: { x: 60, y: top - 200 }, end: { x: 535, y: top - 200 }, thickness: 0.65, color: HAIRLINE });
+  page.drawText("AMOUNT CREDITED", { x: 60, y: top - 228, size: 10, font: fonts.bold, color: INK });
+  page.drawText(money(note.amountCents), { x: 440, y: top - 228, size: 12, font: fonts.bold, color: INK });
+  page.drawText("This credit note reverses the sale recorded on the invoice above. No payment is due.", { x: 60, y: top - 254, size: 8, font: fonts.regular, color: MUTED });
+
+  page.drawRectangle({ x: 0, y: 0, width: PAGE_WIDTH, height: 64, color: SAND });
+  page.drawText("ZAHRA GANI", { x: 62, y: 28, size: 9, font: fonts.regular, color: INK });
+  page.drawText(COCOA_HAVEN_PHONE, { x: 444, y: 32, size: 8, font: fonts.regular, color: INK });
+  page.drawText(COCOA_HAVEN_EMAIL, { x: 403, y: 18, size: 8, font: fonts.regular, color: INK });
+
+  return document.save();
+}
+
+export function creditNoteFilename(creditNoteNumber: string) { return `Credit-Note-${creditNoteNumber.replace(/[^A-Za-z0-9-]/g, "")}.pdf`; }
